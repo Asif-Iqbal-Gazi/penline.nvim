@@ -1,6 +1,9 @@
 -- Run from the repository root: nvim --clean --headless -i NONE -l tests/penline.lua
 vim.opt.rtp:prepend(vim.fn.getcwd())
 vim.notify = function() end
+local echoed
+vim.api.nvim_echo = function(chunks) echoed = chunks end
+vim.deprecate = function(name) error("deprecated API used: " .. name) end
 local penline = require("penline")
 local failed = 0
 
@@ -17,7 +20,7 @@ local function case(name, input, style, lines, want)
     vim.cmd("enew!")
     vim.bo.expandtab = true
     vim.api.nvim_buf_set_lines(0, 0, -1, false, lines)
-    penline.style = style
+    penline.set_style(style)
     penline.enable()
     keys(input)
     check(name, vim.api.nvim_buf_get_lines(0, 0, -1, false), want)
@@ -50,7 +53,7 @@ penline.disable()
 -- mappings and virtualedit come back
 vim.cmd("enew!")
 local hover = function() end
-vim.keymap.set("n", "K", hover, { buffer = 0, desc = "hover" })
+vim.keymap.set("n", "K", hover, { buf = 0, desc = "hover" })
 vim.o.virtualedit = "block"
 penline.enable()
 check("virtualedit on", vim.o.virtualedit, "all")
@@ -59,6 +62,49 @@ local k = vim.fn.maparg("K", "n", false, true)
 check("K restored", { k.callback == hover, k.desc }, { true, "hover" })
 check("J removed", vim.fn.maparg("J", "n"), "")
 check("virtualedit restored", vim.o.virtualedit, "block")
+
+-- erasing in ASCII, and drawing over tabs, wide characters and virtual text
+case("erase ascii", "4L2h<BS>2L", "ascii", { "" }, { "--   " })
+case("splits a tab", "2|2L", "ascii", { "\tx" }, { " ---    x" })
+case("box inside a tab", "2|<C-v>2l<CR>", "ascii", { "\tx" }, { " ---    x" })
+case("splits a wide character", "2|j", "ascii", { "界x" }, { "界x" })
+case("draws over a wide character", "2L", "ascii", { "界x" }, { "---" })
+vim.cmd("enew!")
+vim.api.nvim_buf_set_lines(0, 0, -1, false, { "ab" })
+vim.api.nvim_buf_set_extmark(0, vim.api.nvim_create_namespace("t"), 0, 1, { virt_text = { { "HINT" } }, virt_text_pos = "inline" })
+penline.set_style("ascii")
+penline.enable()
+keys("8|2L")
+check("inline virtual text", vim.api.nvim_buf_get_lines(0, 0, -1, false), { "ab ---" })
+penline.disable()
+
+-- message
+penline.set_style("unicode")
+vim.o.columns = 140
+penline.enable()
+check("message badge", { echoed[1][1], echoed[1][2] }, { " DRAW ", "PenLineDraw" })
+keys("<BS>")
+check("erase badge", { echoed[1][1], echoed[1][2] }, { " ERASE ", "PenLineErase" })
+vim.o.columns = 40
+keys("<BS>")
+check("narrow message", #echoed, 2)
+penline.disable()
+
+-- closing or reloading the buffer leaves nothing behind
+vim.o.hidden = true
+for _, command in ipairs({ "bdelete!", "bunload!", "bwipeout!", "edit!" }) do
+    vim.o.virtualedit = "block"
+    vim.cmd("edit " .. vim.fn.tempname())
+    local buf = vim.api.nvim_get_current_buf()
+    penline.enable()
+    vim.cmd(command)
+    check(command .. " restores virtualedit", vim.o.virtualedit, "block")
+    if vim.api.nvim_buf_is_valid(buf) then vim.cmd("buffer " .. buf) end
+    check(command .. " leaves no keymap", vim.fn.maparg("J", "n"), "")
+    penline.enable()
+    check(command .. " can enable again", vim.o.virtualedit, "all")
+    penline.disable()
+end
 
 print(failed == 0 and "all penline tests passed" or (failed .. " failed"))
 os.exit(failed == 0 and 0 or 1)

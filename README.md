@@ -1,6 +1,10 @@
-# penline.nvim
+<p align="center"><img src="assets/icon.svg" width="112" alt="PenLine icon"></p>
 
-Draw ASCII and Unicode diagrams with `HJKL`.
+<h1 align="center">PenLine</h1>
+
+<p align="center">Draw ASCII and Unicode diagrams in Neovim with <code>HJKL</code>.</p>
+
+Requires Neovim 0.12 or newer (tested on 0.13). No dependencies.
 
 ```
 ┌─────┐      ┌─────┐
@@ -35,8 +39,33 @@ Leaving draw mode restores your buffer mappings and `virtualedit`.
 
 In ASCII mode, a `-` or `|` in ordinary text can join with a line drawn next to it.
 
+Closing or reloading a buffer also ends draw mode.
+
+## API
+
+```lua
+local penline = require("penline")
+penline.enable()            -- current buffer
+penline.disable()
+penline.toggle()
+penline.set_style("ascii")  -- or "unicode"
+```
+
+## Highlights
+
+| Group | Default link |
+|---|---|
+| `PenLineDraw` | `IncSearch` |
+| `PenLineErase` | `Substitute` |
+| `PenLineKey` | `Special` |
+| `PenLineText` | `Comment` |
+
 ## Tests
 
 ```sh
 nvim --clean --headless -i NONE -l tests/penline.lua
 ```
+
+## License
+
+[MIT](LICENSE)

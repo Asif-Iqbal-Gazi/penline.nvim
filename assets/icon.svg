@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>PenLine</title>
+  <rect width="256" height="256" rx="52" fill="#1e1e2e"/>
+  <!-- a box, a connector leaving it, and the arrowhead the pen draws -->
+  <g fill="none" stroke="#89b4fa" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="40" y="52" width="100" height="84"/>
+    <path d="M90 136 V190 H178"/>
+  </g>
+  <path d="M174 164 L220 190 L174 216 Z" fill="#a6e3a1"/>
+  <circle cx="140" cy="94" r="13" fill="#f9e2af"/>
+</svg>
