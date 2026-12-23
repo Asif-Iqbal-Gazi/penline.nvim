@@ -5,10 +5,20 @@
 ---   canvas  reading and writing buffer cells by screen column
 ---   draw    lines, boxes, arrows and the eraser
 ---   mode    draw mode: state, keymaps and cleanup
----   ui      command line messages
+---   config  options and setup()
+---   ui      messages and the key list
+local config = require("penline.config")
+local glyphs = require("penline.glyphs")
 local mode = require("penline.mode")
 
 local M = {}
+
+--- Optional: change the starting style, line weight or draw mode keys.
+---@param opts? { style?: string, weight?: string, keys?: table<string, string|false> }
+function M.setup(opts)
+    config.setup(opts)
+    glyphs.style, glyphs.weight = config.options.style, config.options.weight
+end
 
 --- Enter draw mode in the current buffer.
 function M.enable() mode.enable() end
@@ -23,7 +33,7 @@ function M.toggle() mode.toggle() end
 ---@param style "unicode"|"ascii"
 function M.set_style(style)
     assert(style == "unicode" or style == "ascii", "PenLine: unknown style " .. tostring(style))
-    require("penline.glyphs").style = style
+    glyphs.style = style
 end
 
 return M

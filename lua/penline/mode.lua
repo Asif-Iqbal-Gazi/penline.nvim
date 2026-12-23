@@ -13,7 +13,7 @@ local function current()
 end
 
 local function status()
-    ui.status(current().erase, glyphs.style)
+    ui.status(current().erase)
 end
 
 local function stroke(side)
@@ -24,27 +24,40 @@ local function stroke(side)
     end
 end
 
--- mode, key, action, description
-local KEYS = {
-    { "n", "H", stroke(glyphs.L), "draw left" },
-    { "n", "J", stroke(glyphs.D), "draw down" },
-    { "n", "K", stroke(glyphs.U), "draw up" },
-    { "n", "L", stroke(glyphs.R), "draw right" },
-    { "n", ">", function()
+--- The value after `value` in `list`, wrapping around.
+local function cycle(list, value)
+    for i, item in ipairs(list) do
+        if item == value then return list[i % #list + 1] end
+    end
+    return list[1]
+end
+
+-- action name (see config.keys) -> { mode, function, description }
+local ACTIONS = {
+    left = { "n", stroke(glyphs.L), "draw left" },
+    down = { "n", stroke(glyphs.D), "draw down" },
+    up = { "n", stroke(glyphs.U), "draw up" },
+    right = { "n", stroke(glyphs.R), "draw right" },
+    arrow = { "n", function()
         local dir = current().dir
         if not dir then return ui.info("draw a line first") end
         draw.arrow(dir)
     end, "arrowhead" },
-    { "n", "<BS>", function()
+    erase = { "n", function()
         current().erase = not current().erase
         status()
     end, "pen or eraser" },
-    { "n", "s", function()
-        glyphs.style = glyphs.style == "unicode" and "ascii" or "unicode"
+    style = { "n", function()
+        glyphs.style = cycle({ "unicode", "ascii" }, glyphs.style)
         status()
     end, "Unicode or ASCII" },
-    { "n", "<Esc>", function() M.disable() end, "quit" },
-    { "x", "<CR>", draw.box, "box around selection" },
+    weight = { "n", function()
+        glyphs.weight = cycle(glyphs.WEIGHTS, glyphs.weight)
+        status()
+    end, "line weight" },
+    help = { "n", function() ui.help() end, "list the keys" },
+    quit = { "n", function() M.disable() end, "quit" },
+    box = { "x", draw.box, "box around selection" },
 }
 
 --- Remove our keymaps from `buf`, restore what they replaced and forget it.
@@ -52,10 +65,12 @@ local function release(buf)
     local s = state[buf]
     if not s then return end
     state[buf] = nil
+    ui.close_help()
 
     vim.api.nvim_buf_call(buf, function()
-        for _, key in ipairs(KEYS) do
-            pcall(vim.keymap.del, key[1], key[2], { buf = buf })
+        -- only what we mapped: setup() may have changed the keys since
+        for _, map in ipairs(s.mapped) do
+            pcall(vim.keymap.del, map[1], map[2], { buf = buf })
         end
         for _, old in ipairs(s.saved) do
             vim.fn.mapset(old)
@@ -80,13 +95,22 @@ function M.enable()
         vim.o.virtualedit = "all"
     end
 
-    local saved = {}
-    state[buf] = { saved = saved, erase = false }
-    for _, key in ipairs(KEYS) do
-        local mode, lhs, action, desc = unpack(key)
-        local old = vim.fn.maparg(lhs, mode, false, true)
-        if old.buffer == 1 then saved[#saved + 1] = old end
-        vim.keymap.set(mode, lhs, action, { buf = buf, nowait = true, silent = true, desc = "PenLine: " .. desc })
+    local s = { saved = {}, mapped = {}, erase = false }
+    state[buf] = s
+    local keys = require("penline.config").options.keys
+    -- remember every existing mapping before the first one is overwritten
+    for name, lhs in pairs(keys) do
+        if lhs then
+            local mode = ACTIONS[name][1]
+            local old = vim.fn.maparg(lhs, mode, false, true)
+            if old.buffer == 1 then s.saved[#s.saved + 1] = old end
+            s.mapped[#s.mapped + 1] = { mode, lhs, name }
+        end
+    end
+    for _, map in ipairs(s.mapped) do
+        local mode, lhs, name = unpack(map)
+        vim.keymap.set(mode, lhs, ACTIONS[name][2],
+            { buf = buf, nowait = true, silent = true, desc = "PenLine: " .. ACTIONS[name][3] })
     end
     status()
 end

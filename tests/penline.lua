@@ -78,6 +78,50 @@ keys("8|2L")
 check("inline virtual text", vim.api.nvim_buf_get_lines(0, 0, -1, false), { "ab ---" })
 penline.disable()
 
+-- weights
+vim.o.columns = 140
+penline.setup({ weight = "double" })
+case("double box", RECT, "unicode", { "" }, { "╔═══╗", "║   ║", "╚═══╝" })
+penline.setup({ weight = "heavy" })
+case("heavy box", RECT, "unicode", { "" }, { "┏━━━┓", "┃   ┃", "┗━━━┛" })
+penline.setup()
+case("weight key", "S" .. RECT, "unicode", { "" }, { "╔═══╗", "║   ║", "╚═══╝" })
+penline.setup()
+case("a branch keeps the edge's weight", "S" .. RECT .. "SS4lj2L", "unicode", { "" }, { "╔═══╗", "║   ╠──", "╚═══╝" })
+penline.setup({ weight = "double" })
+case("erasing keeps the neighbour's weight", RECT .. "4lj2L<BS>H", "unicode", { "" },
+    { "╔═══╗", "║   ║  ", "╚═══╝" })
+
+-- setup: keys can change, be removed, and are validated
+penline.setup({ keys = { quit = "q", style = "<Tab>", arrow = false } })
+vim.cmd("enew!")
+penline.enable()
+check("custom quit mapped", vim.fn.maparg("q", "n", false, true).desc, "PenLine: quit")
+check("removed key unmapped", vim.fn.maparg(">", "n"), "")
+check("default replaced", vim.fn.maparg("s", "n"), "")
+penline.setup() -- changing keys while drawing must not strand mappings
+penline.disable()
+check("old custom key removed", vim.fn.maparg("q", "n"), "")
+for name, opts in pairs({
+    option = { colour = "red" }, value = { style = "emoji" }, action = { keys = { jump = "x" } },
+    type = { keys = { quit = 1 } }, duplicate = { keys = { quit = "<bs>" } },
+}) do
+    check("setup rejects bad " .. name, (pcall(penline.setup, opts)), false)
+end
+
+-- key list window
+penline.setup()
+vim.cmd("enew!")
+penline.enable()
+local windows = #vim.api.nvim_list_wins()
+keys("g?")
+check("help opens", #vim.api.nvim_list_wins(), windows + 1)
+keys("g?")
+check("help closes", #vim.api.nvim_list_wins(), windows)
+keys("g?")
+penline.disable()
+check("leaving closes help", #vim.api.nvim_list_wins(), windows)
+
 -- message
 penline.set_style("unicode")
 vim.o.columns = 140

@@ -12,6 +12,8 @@ Requires Neovim 0.12 or newer (tested on 0.13). No dependencies.
 └─────┘      └─────┘
 ```
 
+<p align="center"><img src="assets/demo.gif" width="560" alt="Drawing two boxes and an arrow"></p>
+
 ## Install (lazy.nvim)
 
 ```lua
@@ -33,6 +35,8 @@ Requires Neovim 0.12 or newer (tested on 0.13). No dependencies.
 | `Ctrl-V`, select, `Enter` | box or straight line |
 | `Backspace` | switch between pen and eraser |
 | `s` | switch between Unicode and ASCII |
+| `S` | cycle single, double and heavy lines (Unicode) |
+| `g?` | show the key list |
 | `Esc` | leave draw mode |
 
 Leaving draw mode restores your buffer mappings and `virtualedit`.
@@ -40,6 +44,24 @@ Leaving draw mode restores your buffer mappings and `virtualedit`.
 In ASCII mode, a `-` or `|` in ordinary text can join with a line drawn next to it.
 
 Closing or reloading a buffer also ends draw mode.
+
+## Options
+
+`setup()` is optional. With lazy.nvim, put only what you want to change in `opts`:
+
+```lua
+opts = {
+    style = "ascii",           -- "unicode" (default) or "ascii"
+    weight = "double",         -- "single" (default), "double" or "heavy"
+    keys = {
+        quit = "q",            -- instead of <Esc>
+        arrow = false,         -- leave unmapped
+    },
+},
+```
+
+The key names are `left`, `down`, `up`, `right`, `arrow`, `erase`, `style`,
+`weight`, `help`, `quit` and `box`. See `:help penline`.
 
 ## API
 

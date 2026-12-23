@@ -30,9 +30,17 @@ local function erase(lnum, col)
         local char = canvas.get(l, c)
         local sides = glyphs.connects(char)
         if not (glyphs.is_arrow(char) or glyphs.is_ambiguous(char)) and bit.band(sides, back) ~= 0 then
-            canvas.set(l, c, glyphs.line(sides - back))
+            canvas.set(l, c, glyphs.line(sides - back, glyphs.weight_of(char)))
         end
     end
+end
+
+--- Connect a cell towards `side`. A line that gains a new branch keeps its own
+--- weight, so a connector leaving a double box does not thin its edge.
+local function connect(lnum, col, sides, side)
+    local branching = sides ~= 0 and bit.band(sides, side) == 0
+    local weight = branching and glyphs.weight_of(canvas.get(lnum, col)) or nil
+    canvas.set(lnum, col, glyphs.line(bit.bor(sides, side), weight))
 end
 
 --- Move the pen one cell towards `side`, drawing or erasing.
@@ -51,8 +59,8 @@ local function step(lnum, col, side, erasing)
     else
         -- read both cells before changing either
         local here, there = sides_of(lnum, col), sides_of(to_line, to_col)
-        canvas.set(lnum, col, glyphs.line(bit.bor(here, side)))
-        canvas.set(to_line, to_col, glyphs.line(bit.bor(there, back)))
+        connect(lnum, col, here, side)
+        connect(to_line, to_col, there, back)
     end
     return to_line, to_col
 end

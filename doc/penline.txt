@@ -1,0 +1,91 @@
+*penline.txt*	Draw ASCII and Unicode diagrams with HJKL
+
+==============================================================================
+CONTENTS                                                    *penline-contents*
+
+    1. Introduction ........................ |penline|
+    2. Draw mode ........................... |penline-draw-mode|
+    3. Configuration ....................... |penline-setup|
+    4. Lua API ............................. |penline-api|
+    5. Highlights .......................... |penline-highlights|
+
+==============================================================================
+1. INTRODUCTION                                                      *penline*
+
+PenLine draws lines and boxes in the current buffer. Lines that meet or cross
+are joined with the matching corner or junction. It has no dependencies and
+needs Neovim 0.12 or newer.
+
+It adds no global mapping. Map a key to toggle draw mode, for example: >lua
+
+    vim.keymap.set("n", "<leader>tv", function() require("penline").toggle() end)
+<
+==============================================================================
+2. DRAW MODE                                               *penline-draw-mode*
+
+Draw mode maps these keys in the current buffer, and 'virtualedit' is set to
+"all" so the cursor can move anywhere. Leaving it restores both.
+
+    h j k l         move without drawing
+    H J K L         draw left, down, up, right; takes a count
+    >               arrowhead, pointing the way you last drew
+    CTRL-V, <CR>    box, or straight line, around the selection
+    <BS>            switch between pen and eraser
+    s               switch between Unicode and ASCII
+    S               cycle single, double and heavy lines
+    g?              show or hide the key list
+    <Esc>           leave draw mode
+
+Closing or reloading the buffer also ends draw mode.
+
+Weights apply to Unicode only. A line that gains a branch keeps its own weight,
+so the two weights are not blended into one character.
+
+In ASCII, a "-" or "|" in ordinary text can join a line drawn next to it.
+
+==============================================================================
+3. CONFIGURATION                                               *penline-setup*
+
+setup() is optional. These are the defaults: >lua
+
+    require("penline").setup({
+        style = "unicode",  -- "unicode" or "ascii"
+        weight = "single",  -- "single", "double" or "heavy"
+        keys = {
+            left = "H", down = "J", up = "K", right = "L",
+            arrow = ">", erase = "<BS>", style = "s", weight = "S",
+            help = "g?", quit = "<Esc>",
+            box = "<CR>",   -- visual mode
+        },
+    })
+<
+Give only what you want to change. Set a key to false to leave it unmapped.
+Unknown names, invalid values and a key used twice raise an error.
+
+==============================================================================
+4. LUA API                                                       *penline-api*
+
+require("penline").enable()                                 *penline.enable()*
+    Enter draw mode in the current buffer.
+
+require("penline").disable()                               *penline.disable()*
+    Leave draw mode in the current buffer.
+
+require("penline").toggle()                                 *penline.toggle()*
+    Toggle draw mode in the current buffer.
+
+require("penline").set_style({style})                    *penline.set_style()*
+    Set the character set: "unicode" or "ascii".
+
+require("penline").setup({opts})                             *penline.setup()*
+    See |penline-setup|.
+
+==============================================================================
+5. HIGHLIGHTS                                             *penline-highlights*
+
+    PenLineDraw     the DRAW badge          (links to IncSearch)
+    PenLineErase    the ERASE badge         (links to Substitute)
+    PenLineKey      key names               (links to Special)
+    PenLineText     other message text      (links to Comment)
+
+ vim:tw=78:ts=8:ft=help:norl:
