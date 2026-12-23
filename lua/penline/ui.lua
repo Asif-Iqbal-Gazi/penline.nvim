@@ -14,7 +14,7 @@ local HIGHLIGHTS = {
     PenLineText = "Comment",
 }
 
-local SYMBOLS = { ["<CR>"] = "⏎", ["<BS>"] = "⌫", ["<Esc>"] = "esc" }
+local SYMBOLS = { ["<CR>"] = "⏎", ["<BS>"] = "⌫", ["<Esc>"] = "esc", ["<Tab>"] = "tab" }
 
 local function show(lhs)
     return SYMBOLS[lhs] or lhs
@@ -40,6 +40,8 @@ local function entries(all)
     add(keys.box and "^V" .. show(keys.box), "box")
     add(keys.erase and show(keys.erase), "erase")
     if all then
+        add(keys.move_down and show(keys.move_down), "move down, adding lines")
+        add(keys.tab and show(keys.tab), "next tab stop")
         add(keys.style and show(keys.style), "Unicode or ASCII")
         add(keys.weight and show(keys.weight), "single, double, heavy")
     end

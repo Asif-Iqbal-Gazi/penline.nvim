@@ -5,6 +5,30 @@ local glyphs = require("penline.glyphs")
 
 local M = {}
 
+--- Add empty lines until line `lnum` exists: the canvas has no bottom edge.
+local function extend_to(lnum)
+    local count = vim.api.nvim_buf_line_count(0)
+    if lnum > count then
+        local blank = {}
+        for i = 1, lnum - count do blank[i] = "" end
+        vim.api.nvim_buf_set_lines(0, -1, -1, false, blank)
+    end
+end
+
+--- Move down without drawing, past the last line if need be.
+function M.move_down(count)
+    local lnum, col = canvas.position(".")
+    extend_to(lnum + count)
+    canvas.move_to(lnum + count, col)
+end
+
+--- Jump right to the next tab stop, `count` times, without inserting anything.
+function M.tab(count)
+    local lnum, col = canvas.position(".")
+    local width = vim.fn.shiftwidth()
+    canvas.move_to(lnum, col - (col - 1) % width + count * width)
+end
+
 --- The sides of a cell that are actually in use. For characters that do not
 --- tell (a "─" may be the end of a line) the neighbours decide.
 local function sides_of(lnum, col)
@@ -49,9 +73,7 @@ local function step(lnum, col, side, erasing)
     local dl, dc, back = unpack(glyphs.SIDES[side])
     local to_line, to_col = lnum + dl, col + dc
     if to_line < 1 or to_col < 1 then return lnum, col end
-    if to_line > vim.api.nvim_buf_line_count(0) then
-        vim.api.nvim_buf_set_lines(0, -1, -1, false, { "" })
-    end
+    extend_to(to_line)
 
     if erasing then
         erase(lnum, col)

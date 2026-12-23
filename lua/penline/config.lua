@@ -7,11 +7,15 @@ local defaults = {
     -- keys inside draw mode; set one to false to leave it unmapped
     keys = {
         left = "H", down = "J", up = "K", right = "L",
+        move_down = "j", tab = "<Tab>", -- normal and visual mode
         arrow = ">", erase = "<BS>", style = "s", weight = "S",
         help = "g?", quit = "<Esc>",
         box = "<CR>", -- visual mode
     },
 }
+
+-- modes each action is mapped in, where it is not just normal mode
+M.MODES = { box = "x", move_down = "nx", tab = "nx" }
 
 local CHOICES = {
     style = { unicode = true, ascii = true },
@@ -39,9 +43,11 @@ function M.setup(opts)
         check(defaults.keys[action] ~= nil, "unknown key action '" .. tostring(action) .. "'")
         check(lhs == false or type(lhs) == "string" and lhs ~= "", "key '" .. action .. "' must be a string or false")
         if lhs then
-            local id = (action == "box" and "x" or "n") .. vim.keycode(lhs)
-            check(not used[id], ("'%s' is assigned to both %s and %s"):format(lhs, used[id], action))
-            used[id] = action
+            for mode in (M.MODES[action] or "n"):gmatch(".") do
+                local id = mode .. vim.keycode(lhs)
+                check(not used[id], ("'%s' is assigned to both %s and %s"):format(lhs, used[id], action))
+                used[id] = action
+            end
         end
     end
     M.options = options

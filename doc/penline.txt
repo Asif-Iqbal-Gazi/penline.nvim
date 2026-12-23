@@ -26,7 +26,8 @@ It adds no global mapping. Map a key to toggle draw mode, for example: >lua
 Draw mode maps these keys in the current buffer, and 'virtualedit' is set to
 "all" so the cursor can move anywhere. Leaving it restores both.
 
-    h j k l         move without drawing
+    h j k l         move without drawing; j adds lines at the bottom
+    <Tab>           jump right to the next tab stop
     H J K L         draw left, down, up, right; takes a count
     >               arrowhead, pointing the way you last drew
     CTRL-V, <CR>    box, or straight line, around the selection
@@ -35,6 +36,9 @@ Draw mode maps these keys in the current buffer, and 'virtualedit' is set to
     S               cycle single, double and heavy lines
     g?              show or hide the key list
     <Esc>           leave draw mode
+
+The canvas has no bottom or right edge. Leaving draw mode removes the empty
+lines added below the original end of the buffer.
 
 Closing or reloading the buffer also ends draw mode.
 
@@ -53,6 +57,7 @@ setup() is optional. These are the defaults: >lua
         weight = "single",  -- "single", "double" or "heavy"
         keys = {
             left = "H", down = "J", up = "K", right = "L",
+            move_down = "j", tab = "<Tab>",
             arrow = ">", erase = "<BS>", style = "s", weight = "S",
             help = "g?", quit = "<Esc>",
             box = "<CR>",   -- visual mode

@@ -32,32 +32,34 @@ local function cycle(list, value)
     return list[1]
 end
 
--- action name (see config.keys) -> { mode, function, description }
+-- action name (see config.keys) -> { function, description }
 local ACTIONS = {
-    left = { "n", stroke(glyphs.L), "draw left" },
-    down = { "n", stroke(glyphs.D), "draw down" },
-    up = { "n", stroke(glyphs.U), "draw up" },
-    right = { "n", stroke(glyphs.R), "draw right" },
-    arrow = { "n", function()
+    left = { stroke(glyphs.L), "draw left" },
+    down = { stroke(glyphs.D), "draw down" },
+    up = { stroke(glyphs.U), "draw up" },
+    right = { stroke(glyphs.R), "draw right" },
+    move_down = { function() draw.move_down(vim.v.count1) end, "move down" },
+    tab = { function() draw.tab(vim.v.count1) end, "next tab stop" },
+    arrow = { function()
         local dir = current().dir
         if not dir then return ui.info("draw a line first") end
         draw.arrow(dir)
     end, "arrowhead" },
-    erase = { "n", function()
+    erase = { function()
         current().erase = not current().erase
         status()
     end, "pen or eraser" },
-    style = { "n", function()
+    style = { function()
         glyphs.style = cycle({ "unicode", "ascii" }, glyphs.style)
         status()
     end, "Unicode or ASCII" },
-    weight = { "n", function()
+    weight = { function()
         glyphs.weight = cycle(glyphs.WEIGHTS, glyphs.weight)
         status()
     end, "line weight" },
-    help = { "n", function() ui.help() end, "list the keys" },
-    quit = { "n", function() M.disable() end, "quit" },
-    box = { "x", draw.box, "box around selection" },
+    help = { function() ui.help() end, "list the keys" },
+    quit = { function() M.disable() end, "quit" },
+    box = { draw.box, "box around selection" },
 }
 
 --- Remove our keymaps from `buf`, restore what they replaced and forget it.
@@ -95,29 +97,44 @@ function M.enable()
         vim.o.virtualedit = "all"
     end
 
-    local s = { saved = {}, mapped = {}, erase = false }
+    local s = { saved = {}, mapped = {}, erase = false, lines = vim.api.nvim_buf_line_count(buf) }
     state[buf] = s
-    local keys = require("penline.config").options.keys
+    local config = require("penline.config")
     -- remember every existing mapping before the first one is overwritten
-    for name, lhs in pairs(keys) do
+    for name, lhs in pairs(config.options.keys) do
         if lhs then
-            local mode = ACTIONS[name][1]
-            local old = vim.fn.maparg(lhs, mode, false, true)
-            if old.buffer == 1 then s.saved[#s.saved + 1] = old end
-            s.mapped[#s.mapped + 1] = { mode, lhs, name }
+            for mode in (config.MODES[name] or "n"):gmatch(".") do
+                local old = vim.fn.maparg(lhs, mode, false, true)
+                if old.buffer == 1 then s.saved[#s.saved + 1] = old end
+                s.mapped[#s.mapped + 1] = { mode, lhs, name }
+            end
         end
     end
     for _, map in ipairs(s.mapped) do
         local mode, lhs, name = unpack(map)
-        vim.keymap.set(mode, lhs, ACTIONS[name][2],
-            { buf = buf, nowait = true, silent = true, desc = "PenLine: " .. ACTIONS[name][3] })
+        vim.keymap.set(mode, lhs, ACTIONS[name][1],
+            { buf = buf, nowait = true, silent = true, desc = "PenLine: " .. ACTIONS[name][2] })
     end
     status()
+end
+
+--- Drop the empty lines left at the bottom by moving around the canvas. Lines
+--- the buffer already had when draw mode started are kept.
+local function trim(buf, keep)
+    local last = vim.api.nvim_buf_line_count(buf)
+    local first = last
+    while first > keep and vim.api.nvim_buf_get_lines(buf, first - 1, first, false)[1] == "" do
+        first = first - 1
+    end
+    if first < last and vim.bo[buf].modifiable then
+        vim.api.nvim_buf_set_lines(buf, first, last, false, {})
+    end
 end
 
 function M.disable()
     local buf = vim.api.nvim_get_current_buf()
     if not state[buf] then return end
+    trim(buf, state[buf].lines)
     release(buf)
     ui.info("off")
 end

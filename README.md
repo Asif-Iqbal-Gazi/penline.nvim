@@ -29,7 +29,8 @@ Requires Neovim 0.12 or newer (tested on 0.13). No dependencies.
 
 | Key | Action |
 |---|---|
-| `h` `j` `k` `l` | move |
+| `h` `j` `k` `l` | move; `j` adds lines at the bottom |
+| `Tab` | jump right to the next tab stop |
 | `H` `J` `K` `L` | draw (takes a count) |
 | `>` | arrowhead, pointing the way you last drew |
 | `Ctrl-V`, select, `Enter` | box or straight line |
@@ -60,7 +61,7 @@ opts = {
 },
 ```
 
-The key names are `left`, `down`, `up`, `right`, `arrow`, `erase`, `style`,
+The key names are `left`, `down`, `up`, `right`, `move_down`, `tab`, `arrow`, `erase`, `style`,
 `weight`, `help`, `quit` and `box`. See `:help penline`.
 
 ## API
